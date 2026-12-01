@@ -5,6 +5,7 @@ import gc
 import os
 import re
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -43,9 +44,9 @@ from asr_dataset.recipe import resolve_model_id
 from asr_dataset.vocabulary import vocabulary_revision
 
 MAX_UPLOAD_BYTES = tx.MAX_UPLOAD_BYTES
-# CPU CTranslate2 / faster-whisper, English ATC radio only. No GPU / no torch
-# at inference. Local turbo CT2 (ATCO2 + ATCoSIM, published WER 7.83%).
-# Override with ATC_WHISPER_MODEL.
+# English ATC radio only. Source runs use one CUDA model when CTranslate2
+# sees a GPU. The frozen EXE stays on CPU int8. Override with
+# ATC_WHISPER_MODEL, ATC_WHISPER_DEVICE, or ATC_WHISPER_COMPUTE.
 ATC_WHISPER_TURBO_DIR = app_paths.whisper_turbo_dir()
 # Do not put a clearance here. On the Tan Son Nhat tape, "Cleared to land."
 # was copied onto a take-off call ("take off, right away" became "Cleared to land").
@@ -192,8 +193,114 @@ def sweep_jobs(max_age: float = 900) -> None:
                 pass
 
 
-WHISPER_DEVICE = os.environ.get("ATC_WHISPER_DEVICE", "cpu")
-WHISPER_COMPUTE = os.environ.get("ATC_WHISPER_COMPUTE", "int8")
+def _cuda_device_count() -> int:
+    try:
+        import ctranslate2
+    except ImportError:
+        return 0
+    try:
+        return max(0, int(ctranslate2.get_cuda_device_count()))
+    except Exception:
+        return 0
+
+
+def _prepare_windows_cuda_dlls() -> None:
+    """Let CTranslate2 load cublas64_12.dll on a source run.
+
+    The CUDA toolkit bin directory is often absent. The matching DLL ships
+    beside the local torch wheel. A frozen EXE stays on CPU and skips this.
+    """
+    if os.name != "nt" or app_paths.frozen():
+        return
+    folders: list[Path] = []
+    exe_lib = (
+        Path(sys.executable).resolve().parent.parent
+        / "Lib"
+        / "site-packages"
+        / "torch"
+        / "lib"
+    )
+    if (exe_lib / "cublas64_12.dll").is_file():
+        folders.append(exe_lib)
+    else:
+        try:
+            import torch
+        except ImportError:
+            torch = None
+        if torch is not None:
+            lib = Path(torch.__file__).resolve().parent / "lib"
+            if (lib / "cublas64_12.dll").is_file():
+                folders.append(lib)
+    cuda_path = (os.environ.get("CUDA_PATH") or "").strip()
+    if cuda_path:
+        bin_dir = Path(cuda_path) / "bin"
+        if (bin_dir / "cublas64_12.dll").is_file():
+            folders.append(bin_dir)
+    path_parts = [part for part in (os.environ.get("PATH") or "").split(os.pathsep) if part]
+    known = {part.lower() for part in path_parts}
+    prefix: list[str] = []
+    added = getattr(_prepare_windows_cuda_dlls, "_added", None)
+    if added is None:
+        added = set()
+        _prepare_windows_cuda_dlls._added = added
+    for folder in folders:
+        folder_s = str(folder)
+        if folder_s not in added and hasattr(os, "add_dll_directory"):
+            try:
+                os.add_dll_directory(folder_s)
+            except OSError:
+                pass
+            added.add(folder_s)
+        if folder_s.lower() not in known:
+            prefix.append(folder_s)
+            known.add(folder_s.lower())
+    if prefix:
+        os.environ["PATH"] = os.pathsep.join(prefix + path_parts)
+
+
+def resolve_whisper_runtime(cuda_devices: int | None = None) -> tuple[str, str]:
+    """Pick one device and one compute type.
+
+    An explicit ATC_WHISPER_DEVICE / ATC_WHISPER_COMPUTE wins. Otherwise a
+    source tree with CUDA uses cuda/int8_float16, and a frozen EXE or a
+    machine without CUDA stays on cpu/int8.
+    """
+    device = (os.environ.get("ATC_WHISPER_DEVICE") or "").strip().lower()
+    compute = (os.environ.get("ATC_WHISPER_COMPUTE") or "").strip().lower()
+    if app_paths.frozen():
+        return device or "cpu", compute or "int8"
+    if cuda_devices is None:
+        cuda_devices = _cuda_device_count()
+    if not device and not compute:
+        if cuda_devices > 0:
+            return "cuda", "int8_float16"
+        return "cpu", "int8"
+    if not device:
+        device = "cuda" if cuda_devices > 0 else "cpu"
+    if not compute:
+        compute = "int8_float16" if device == "cuda" else "int8"
+    return device, compute
+
+
+def _load_plans(device: str, compute: str) -> list[tuple[str, str, list[int]]]:
+    """One resident model. CUDA failure drops to float16, then CPU int8."""
+    plans = [(device, compute, _thread_attempts() if device == "cpu" else [_cpu_thread_budget()])]
+    if device == "cuda" and compute != "float16":
+        plans.append(("cuda", "float16", [_cpu_thread_budget()]))
+    if device != "cpu" or compute != "int8":
+        plans.append(("cpu", "int8", _thread_attempts()))
+    unique: list[tuple[str, str, list[int]]] = []
+    seen: set[tuple[str, str]] = set()
+    for plan in plans:
+        key = (plan[0], plan[1])
+        if key in seen:
+            continue
+        seen.add(key)
+        unique.append(plan)
+    return unique
+
+
+WHISPER_DEVICE, WHISPER_COMPUTE = resolve_whisper_runtime()
 
 
 def _model_cache_dir() -> Path:
@@ -382,7 +489,7 @@ def _warmup_model(model) -> None:
 
 
 def load_model():
-    global _MODEL, _MODEL_ERROR, WHISPER_MODEL
+    global _MODEL, _MODEL_ERROR, WHISPER_MODEL, WHISPER_DEVICE, WHISPER_COMPUTE
     with _MODEL_LOCK:
         if _MODEL is not None:
             _set_model_load_state("ready", 100, "Bộ nhận dạng sẵn sàng")
@@ -396,50 +503,66 @@ def load_model():
             _MODEL_ERROR = "Máy này chưa cài faster-whisper. pip install faster-whisper."
             _set_model_load_state("error", 100, _MODEL_ERROR)
             return None
+        WHISPER_DEVICE, WHISPER_COMPUTE = resolve_whisper_runtime()
         last_exc: Exception | None = None
         candidates = _model_candidates()
-        attempts = _thread_attempts()
-        total = max(1, len(candidates) * len(attempts))
-        for idx, name in enumerate(candidates):
-            for jdx, threads in enumerate(attempts):
-                progress = 10 + ((idx * len(attempts)) + jdx) * 80 / total
-                _set_model_load_state(
-                    "loading",
-                    progress,
-                    "Đang nạp bộ nhận dạng... %s (%s thread)" % (name, threads),
-                )
-                try:
-                    print(
-                        "  Transcribe EN: dang tai model '%s' (%s/%s, %s thread)..."
-                        % (name, WHISPER_DEVICE, WHISPER_COMPUTE, threads),
-                        flush=True,
+        plans = _load_plans(WHISPER_DEVICE, WHISPER_COMPUTE)
+        steps = sum(len(threads) for _device, _compute, threads in plans)
+        total = max(1, len(candidates) * steps)
+        step = 0
+        for name in candidates:
+            for device, compute, threads_list in plans:
+                for threads in threads_list:
+                    step += 1
+                    progress = 10 + step * 80 / total
+                    _set_model_load_state(
+                        "loading",
+                        progress,
+                        "Đang nạp bộ nhận dạng... %s (%s/%s)" % (name, device, compute),
                     )
-                    kwargs_model = dict(
-                        device=WHISPER_DEVICE,
-                        compute_type=WHISPER_COMPUTE,
-                        download_root=str(_model_cache_dir()),
-                    )
+                    model = None
+                    if device == "cuda":
+                        _prepare_windows_cuda_dlls()
                     try:
-                        model = WhisperModel(
-                            name, cpu_threads=threads, num_workers=1, **kwargs_model
+                        print(
+                            "  Transcribe EN: dang tai model '%s' (%s/%s, %s thread)..."
+                            % (name, device, compute, threads),
+                            flush=True,
                         )
-                    except TypeError:
-                        model = WhisperModel(name, **kwargs_model)
-                    _warmup_model(model)
+                        kwargs_model = dict(
+                            device=device,
+                            compute_type=compute,
+                            download_root=str(_model_cache_dir()),
+                        )
+                        try:
+                            model = WhisperModel(
+                                name, cpu_threads=threads, num_workers=1, **kwargs_model
+                            )
+                        except TypeError:
+                            model = WhisperModel(name, **kwargs_model)
+                        _warmup_model(model)
+                    except Exception as exc:
+                        last_exc = exc
+                        print(
+                            "  Transcribe EN: bo qua '%s' %s/%s %s thread: %s"
+                            % (name, device, compute, threads, exc),
+                            flush=True,
+                        )
+                        model = None
+                        _unload_model()
+                        continue
                     _MODEL = model
                     WHISPER_MODEL = name
+                    WHISPER_DEVICE = device
+                    WHISPER_COMPUTE = compute
                     _MODEL_ERROR = ""
                     _set_model_load_state("ready", 100, "Bộ nhận dạng sẵn sàng")
                     print(
                         "  Transcribe EN: whisper %s (%s/%s, %s thread)"
-                        % (name, WHISPER_DEVICE, WHISPER_COMPUTE, threads),
+                        % (name, device, compute, threads),
                         flush=True,
                     )
                     return _MODEL
-                except Exception as exc:
-                    last_exc = exc
-                    print("  Transcribe EN: bo qua '%s'/%s thread: %s" % (name, threads, exc), flush=True)
-                    _unload_model()
         _MODEL_ERROR = _friendly_model_error(last_exc or "khong tai duoc mo hinh")
         _set_model_load_state("error", 100, _MODEL_ERROR)
         return None
@@ -478,6 +601,7 @@ def model_status() -> dict:
         "progress": int(state.get("progress", 0)),
         "message": state.get("message", ""),
         "model": WHISPER_MODEL,
+        "device": WHISPER_DEVICE,
         "compute": WHISPER_COMPUTE,
         "threads": _cpu_thread_budget(),
         "pagefile_enabled": mem.get("pagefile_enabled"),

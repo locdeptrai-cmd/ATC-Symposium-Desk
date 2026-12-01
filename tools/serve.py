@@ -1170,10 +1170,11 @@ def main(argv: list[str] | None = None) -> None:
     model = media_transcribe._resolve_model_id()
     print("  Model STT ATC:    %s" % model, flush=True)
     print(
-        "  ASR RAM:          threads=%s compute=%s packed_gemm=%s"
+        "  ASR:              %s/%s threads=%s packed_gemm=%s"
         % (
+            media_transcribe.WHISPER_DEVICE,
+            media_transcribe.WHISPER_COMPUTE,
             media_transcribe._cpu_thread_budget(),
-            os.environ.get("ATC_WHISPER_COMPUTE", "int8"),
             os.environ.get("CT2_PACKED_GEMM", ""),
         ),
         flush=True,
