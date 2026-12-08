@@ -1,0 +1,137 @@
+{
+  "dataset": "jacktol/atc-dataset",
+  "val_count": 150,
+  "seed": 42,
+  "normalizer": "transformers.whisper.EnglishTextNormalizer",
+  "note": "Pilot clips were added to training, so pilot WER is not held-out.",
+  "models": {
+    "base": {
+      "val": {
+        "wer": 0.17057761732851986,
+        "n": 150,
+        "skipped_empty_ref": 0,
+        "examples": [
+          {
+            "ref": "hotel echo lima affirm remain on my frequency you are still within the tma",
+            "hyp": " hotel echo lima affirm remain on my frequency you are still within the tma"
+          },
+          {
+            "ref": "fedex one request flight level three six zero",
+            "hyp": " sir thank you for request climb flight level three six zero"
+          },
+          {
+            "ref": "wilco",
+            "hyp": " delta"
+          },
+          {
+            "ref": "zyne tower csa five three seven established ils approach runway one three",
+            "hyp": " csa five three seven established ils approach runway one three"
+          },
+          {
+            "ref": "lufthansa two victor charlie ils one",
+            "hyp": " lufthansa two victor charlie ils one"
+          },
+          {
+            "ref": "praha lot three five three turbulence flight level three two zero please",
+            "hyp": " praha lot three five three cleared to the turbulence flight level three two zero please"
+          },
+          {
+            "ref": "praha csa four nine three flight level two three four descend flight level one seven zero information november qnh one",
+            "hyp": " praha csa four nine three flight level two three four descend flight level one seven zero information november qnh one"
+          },
+          {
+            "ref": "praha two bravo good day inbound lagar level one hundr",
+            "hyp": " praha two two bravo good day inbound lagar level one hun"
+          }
+        ]
+      },
+      "pilot_in_train": {
+        "wer": 1.2,
+        "n": 4,
+        "skipped_empty_ref": 0,
+        "examples": [
+          {
+            "ref": "tan son nhat tower",
+            "hyp": " and zulu tower"
+          },
+          {
+            "ref": "vietjet",
+            "hyp": " wizz air"
+          },
+          {
+            "ref": "xin chao mau",
+            "hyp": " finn charlie"
+          },
+          {
+            "ref": "xin chao",
+            "hyp": " finn charlie radio one two"
+          }
+        ]
+      }
+    },
+    "tuned": {
+      "val": {
+        "wer": 0.15974729241877256,
+        "n": 150,
+        "skipped_empty_ref": 0,
+        "examples": [
+          {
+            "ref": "hotel echo lima affirm remain on my frequency you are still within the tma",
+            "hyp": "hotel echo lima affirm remain on mike frequency you are still within the tma"
+          },
+          {
+            "ref": "fedex one request flight level three six zero",
+            "hyp": "sa nine two five request climb flight level three six sierra"
+          },
+          {
+            "ref": "wilco",
+            "hyp": "delta"
+          },
+          {
+            "ref": "zyne tower csa five three seven established ils approach runway one three",
+            "hyp": "radar csa five three seven established ils approach runway one three"
+          },
+          {
+            "ref": "lufthansa two victor charlie ils one",
+            "hyp": "lufthansa two victor charlie ils one"
+          },
+          {
+            "ref": "praha lot three five three turbulence flight level three two zero please",
+            "hyp": "praha lot three five three cleared to turbulence flight level three two zero please"
+          },
+          {
+            "ref": "praha csa four nine three flight level two three four descend flight level one seven zero information november qnh one",
+            "hyp": "praha csa four nine three flight level two three four descend flight level one seven zero information november qnh one"
+          },
+          {
+            "ref": "praha two bravo good day inbound lagar level one hundr",
+            "hyp": "praha two two bravo good day inbound to lagar level one hun"
+          }
+        ]
+      },
+      "pilot_in_train": {
+        "wer": 1.1,
+        "n": 4,
+        "skipped_empty_ref": 0,
+        "examples": [
+          {
+            "ref": "tan son nhat tower",
+            "hyp": "lufthansa tower"
+          },
+          {
+            "ref": "vietjet",
+            "hyp": "ruzyne"
+          },
+          {
+            "ref": "xin chao mau",
+            "hyp": "finn charlie"
+          },
+          {
+            "ref": "xin chao",
+            "hyp": "tuncha wizz air one"
+          }
+        ]
+      }
+    }
+  }
+}

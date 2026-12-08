@@ -1,0 +1,2 @@
+﻿C:\ATC Symposium Desk\kaggle\atc-small-cpu-finetune\output\rerun
+previous: /kaggle/working/hf-finetuned

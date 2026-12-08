@@ -1,0 +1,123 @@
+{
+  "started": "2026-11-01T14:16:19.913484+00:00",
+  "gpu": "Tesla T4",
+  "status": "ok",
+  "terms": 952,
+  "base_model": "san2003m/whisper-small-atc",
+  "base_ct2_bytes": 248203797,
+  "real_train": 1491,
+  "real_val": 150,
+  "wer_before": 0.08397790055248619,
+  "samples_before": [
+    {
+      "ref": "lufthansa four four one six ah heading of one eight zero",
+      "hyp": "lufthansa four four one six heading of one eight zero"
+    },
+    {
+      "ref": "olympic one four four contact rhein one three two decimal four tschuss",
+      "hyp": "olympic one four four contact rhein one three two decimal four tschuss"
+    },
+    {
+      "ref": "europa three six three good morning squawk ident",
+      "hyp": "europa three six three good morning squawk ident"
+    },
+    {
+      "ref": "lufthansa four seven two three",
+      "hyp": "lufthansa four seven two three"
+    },
+    {
+      "ref": "tag nato ten identified",
+      "hyp": "tango two ten identified"
+    },
+    {
+      "ref": "delta echo charlie rhein one three two four tschuss",
+      "hyp": "and delta echo charlie rhein one three two four tschuss"
+    },
+    {
+      "ref": "alitalia four eight five descend to flight level ah three one zero",
+      "hyp": "alitalia four eight five descend to flight level three one zero"
+    },
+    {
+      "ref": "speedway three three five two contact milan one three four five two bye",
+      "hyp": "speed way three three five two contact milan one three four five two bye"
+    }
+  ],
+  "synth_texts": 240,
+  "pilot_gold": 4,
+  "pilot_wer_before": 1.3,
+  "pilot_samples_before": [
+    {
+      "ref": "tan son nhat tower",
+      "hyp": "and zulu tower"
+    },
+    {
+      "ref": "vietjet",
+      "hyp": "wizz air"
+    },
+    {
+      "ref": "xin chao mau",
+      "hyp": "finn charlie"
+    },
+    {
+      "ref": "xin chao",
+      "hyp": "finn charlie radio one two"
+    }
+  ],
+  "wer_after": 0.051933701657458566,
+  "samples_after": [
+    {
+      "ref": "lufthansa four four one six ah heading of one eight zero",
+      "hyp": "lufthansa four four one six ah heading of one eight zero"
+    },
+    {
+      "ref": "olympic one four four contact rhein one three two decimal four tschuss",
+      "hyp": "olympic one four four contact rhein one three two decimal four tschuss"
+    },
+    {
+      "ref": "europa three six three good morning squawk ident",
+      "hyp": "europa three six three ah good morning squawk ident"
+    },
+    {
+      "ref": "lufthansa four seven two three",
+      "hyp": "lufthansa four seven two three"
+    },
+    {
+      "ref": "tag nato ten identified",
+      "hyp": "tag nato ten identified"
+    },
+    {
+      "ref": "delta echo charlie rhein one three two four tschuss",
+      "hyp": "and delta echo charlie rhein one three two four tschuss"
+    },
+    {
+      "ref": "alitalia four eight five descend to flight level ah three one zero",
+      "hyp": "alitalia four eight five descend to flight level ah three one zero"
+    },
+    {
+      "ref": "speedway three three five two contact milan one three four five two bye",
+      "hyp": "speedway three three five two contact milan one three four five two bye"
+    }
+  ],
+  "pilot_wer_after": 0.0,
+  "pilot_samples_after": [
+    {
+      "ref": "tan son nhat tower",
+      "hyp": "tan son nhat tower"
+    },
+    {
+      "ref": "vietjet",
+      "hyp": "vietjet"
+    },
+    {
+      "ref": "xin chao mau",
+      "hyp": "xin chao mau"
+    },
+    {
+      "ref": "xin chao",
+      "hyp": "xin chao"
+    }
+  ],
+  "kept": "finetune",
+  "publish_bytes": 248203797,
+  "finished": "2026-11-01T14:29:36.362409+00:00"
+}

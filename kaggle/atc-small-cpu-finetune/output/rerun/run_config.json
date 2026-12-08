@@ -1,0 +1,15 @@
+{
+  "base_model": "san2003m/whisper-small-atc",
+  "public_dataset": "jacktol/atc-dataset",
+  "real_train": 1491,
+  "real_val": 150,
+  "pilot_clips_added_to_train": 4,
+  "learning_rate": 5e-06,
+  "per_device_train_batch_size": 4,
+  "gradient_accumulation_steps": 4,
+  "max_steps": 150,
+  "warmup_steps": 20,
+  "fp16": true,
+  "seed": 42,
+  "source": "checkpoint-150/training_args.bin and cpu_model_report.json"
+}
