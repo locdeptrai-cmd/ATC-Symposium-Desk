@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#071018">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>Tách âm thanh — ATC Symposium Desk</title>
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+</head>
+<body>
+  <div class="app">
+    <header class="top">
+      <img class="icon" src="icons/icon-192.png" alt="">
+      <div class="brand">
+        <h1>TÁCH ÂM THANH</h1>
+        <p>Chia một file ghi âm thành nhiều phần theo thời lượng · xử lý ngay trên máy</p>
+      </div>
+    </header>
+    <nav class="suite-nav" aria-label="Bộ ứng dụng">
+      <a href="index.html">Hội trường</a>
+      <a href="glossary.html">Thuật ngữ</a>
+      <a href="recordings.html">REDA</a>
+      <a class="is-current" href="split.html">Tách âm thanh</a>
+      <a href="finetune.html">Fine-tune</a>
+    </nav>
+
+    <main>
+      <section class="panel split-panel" aria-labelledby="splitTitle">
+        <div class="split-head">
+          <div>
+            <h2 id="splitTitle">Chia file ghi âm</h2>
+            <p class="hint">File gốc không bị thay đổi. Các phần được xuất thành WAV 16-bit để dễ phát và đưa vào nhận dạng.</p>
+          </div>
+          <span class="badge">OFFLINE</span>
+        </div>
+        <label id="splitDrop" class="split-drop" for="splitFile" tabindex="0">
+          <input id="splitFile" type="file" accept=".mp3,.wav,.wave,audio/mpeg,audio/wav,audio/x-wav">
+          <strong>Chọn hoặc kéo thả file ghi âm vào đây</strong>
+          <span id="splitFileName" class="hint">Chỉ nhận file .mp3, .wav hoặc .wave</span>
+        </label>
+        <div class="split-controls">
+          <label class="field">Thời lượng mỗi phần
+            <div class="split-duration-input">
+              <input id="splitMinutes" type="number" min="0" max="999" step="1" value="5" aria-label="Số phút mỗi phần">
+              <span>phút</span>
+              <input id="splitSeconds" type="number" min="0" max="59" step="1" value="0" aria-label="Số giây mỗi phần">
+              <span>giây</span>
+            </div>
+          </label>
+          <div class="split-source-meta">
+            <span id="splitSourceDuration">Thời lượng file: —</span>
+            <span id="splitPartCount">Số phần: —</span>
+          </div>
+        </div>
+        <div class="split-actions">
+          <button type="button" class="primary" id="btnSplitStart" disabled>Tách file</button>
+          <button type="button" class="ghost" id="btnSplitClear">Xóa lựa chọn</button>
+        </div>
+        <p id="splitStatus" class="status" role="status" aria-live="polite"></p>
+        <div id="splitProgress" class="split-progress" hidden><i></i></div>
+      </section>
+
+      <section class="panel split-results" aria-labelledby="splitResultsTitle">
+        <div class="split-head">
+          <h2 id="splitResultsTitle">Các file đã tách</h2>
+          <button type="button" class="ghost" id="btnSplitDownloadAll" disabled>Tải lần lượt tất cả</button>
+        </div>
+        <p id="splitEmpty" class="hint">Chưa có phần âm thanh nào.</p>
+        <ol id="splitList" class="split-list"></ol>
+      </section>
+    </main>
+    <p class="creator-sig">created by Lộc đẹp trai</p>
+  </div>
+  <script src="js/audio-split.js"></script>
+  <script src="js/pwa.js"></script>
+</body>
+</html>

@@ -1,9 +1,10 @@
-var CACHE = "atc-symposium-desk-v51";
+var CACHE = "atc-symposium-desk-v52";
 var ASSETS = [
   "./",
   "./index.html",
   "./glossary.html",
   "./recordings.html",
+  "./split.html",
   "./finetune.html",
   "./briefs.html",
   "./cai-dat.html",
@@ -27,6 +28,7 @@ var ASSETS = [
   "./js/glossary-ui.js",
   "./js/glossary-editor.js",
   "./js/recordings.js",
+  "./js/audio-split.js",
   "./js/finetune.js",
   "./js/pwa.js",
   "./manifest.json",
