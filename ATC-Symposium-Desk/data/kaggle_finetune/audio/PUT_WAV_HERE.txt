@@ -1,0 +1,2 @@
+16 kHz mono WAV matching CSV `audio` column.
+Real pilot clips (filename = transcript) are already here as pilot-gold-*.wav.

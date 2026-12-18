@@ -8,7 +8,9 @@
 
 		}
 	],
-	"settings": {},
+	"settings": {
+		"jdk.advanced.disable.nbjavac": false
+	},
 	"extensions": {
 		"recommendations": [
 			"openai.chatgpt",
